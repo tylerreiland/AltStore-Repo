@@ -38,4 +38,55 @@ jobs:
             | ($ipas | map(select(.name | test("ios16"; "i"))) | first) as $old
             | if $new == null then error("no iOS 17+ IPA found") else . end
             | ($rel.tag_name | ltrimstr("v")) as $tag
-            | (if ($rel.body // "") == "" then "See release notes: " +
+            | (if ($rel.body // "") == "" then "See release notes: " + $rel.html_url else $rel.body end) as $notes
+            | "https://raw.githubusercontent.com/mrdrvt99/Altstore-Repository/main/assets/YouTube.png" as $icon
+
+            | ([{a: $new, min: "17.0"}]
+               + (if $old == null then [] else [{a: $old, min: "16.0"}] end)
+               | map({
+                   version:              (.a | ver),
+                   date:                 $rel.published_at,
+                   localizedDescription: $notes,
+                   downloadURL:          .a.browser_download_url,
+                   size:                 .a.size,
+                   minOSVersion:         .min
+                 })) as $versions
+
+            | {
+                name: "Tyler's Source",
+                identifier: "com.tylerreiland.ytkace",
+                apiVersion: "v2",
+                subtitle: "YTKACE for SideStore",
+                description: "Personal source for YTKACE. This repo only provides links; the app is maintained by itzzace.",
+                iconURL: $icon,
+                website: "https://itzzace.github.io/ytkace/",
+                sourceURL: $src,
+                apps: [
+                  {
+                    name: "YTKACE",
+                    bundleIdentifier: "com.google.ios.youtube",
+                    developerName: "itzzace",
+                    subtitle: "YouTube Enhancer",
+                    version: $versions[0].version,
+                    versionDate: $versions[0].date,
+                    versionDescription: $notes,
+                    downloadURL: $versions[0].downloadURL,
+                    size: $versions[0].size,
+                    localizedDescription: ("YTKACE: a modified YouTube client with extra features.\n\n📝[v" + $tag + " release notes](" + $rel.html_url + ")"),
+                    iconURL: $icon,
+                    tintColor: "FF0000",
+                    screenshotURLs: [],
+                    versions: $versions
+                  }
+                ],
+                news: []
+              }' > v2/tmp.json
+
+          mv v2/tmp.json v2/apps.json
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add v2/apps.json
+          git diff --cached --quiet || (git commit -m "Update v2 source to latest YTKACE release" && git pull --rebase && git push)
