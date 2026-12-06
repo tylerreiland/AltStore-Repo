@@ -49,7 +49,7 @@ jobs:
                     bundleIdentifier: "com.google.ios.youtube",
                     developerName: "itzzace",
                     subtitle: "YouTube Enhancer",
-                    localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[v" + $v + " release notes](" + $rel.html_url + ")"),
+                    localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[YTKACE " + $tag + " release notes](" + $rel.html_url + ")"),
                     iconURL: $icon,
                     version: $v,
                     versionDate: $rel.published_at,
