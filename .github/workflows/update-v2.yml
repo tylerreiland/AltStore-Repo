@@ -1,0 +1,41 @@
+name: Update source v2
+
+on:
+  schedule:
+    - cron: "30 */6 * * *"   # offset from the original workflow so the two don't push at the same moment
+  workflow_dispatch:         # lets you run it manually
+
+permissions:
+  contents: write
+
+jobs:
+  update-v2:
+    name: Update source v2
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate v2/apps.json from latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/v2/apps.json
+        run: |
+          set -euo pipefail
+
+          rel=$(gh api repos/itzzace/ytkace/releases/latest)
+
+          mkdir -p v2
+
+          jq -n --argjson rel "$rel" --arg src "$SOURCE_URL" '
+            # YouTube version = trailing x.y.z before ".ipa"
+            def ver:
+              .name as $n
+              | ($n | capture("_(?<v>[0-9]+(\\.[0-9]+)+)\\.ipa$").v)
+                // error("no version in filename: " + $n);
+
+            ([$rel.assets[] | select(.name | endswith(".ipa"))]) as $ipas
+            | ($ipas | map(select(.name | test("ios16"; "i") | not)) | sort_by(.name) | last) as $new
+            | ($ipas | map(select(.name | test("ios16"; "i"))) | first) as $old
+            | if $new == null then error("no iOS 17+ IPA found") else . end
+            | ($rel.tag_name | ltrimstr("v")) as $tag
+            | (if ($rel.body // "") == "" then "See release notes: " +
