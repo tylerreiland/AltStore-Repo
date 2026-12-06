@@ -31,7 +31,9 @@ jobs:
               | select(.name | endswith(".ipa") and (test("ios16"; "i") | not))]
              | sort_by(.name) | last) as $a
             | if $a == null then error("no iOS 17+ IPA found") else . end
-            | ($rel.tag_name | ltrimstr("v")) as $v
+            | ($a.name | capture("_(?<v>[0-9]+(\\.[0-9]+)+)\\.ipa$").v
+                // error("no version in filename: " + $a.name)) as $v
+            | ($rel.tag_name | ltrimstr("v")) as $tag
             | "https://raw.githubusercontent.com/mrdrvt99/Altstore-Repository/main/assets/YouTube.png" as $icon
             | {
                 name: "Tyler AltStore",
@@ -50,7 +52,7 @@ jobs:
                     localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[v" + $v + " release notes](" + $rel.html_url + ")"),
                     iconURL: $icon,
                     version: $v,
-                    versionDate: $rel.published_at[0:10],
+                    versionDate: $rel.published_at,
                     versionDescription: (if ($rel.body // "") == "" then "See release notes: " + $rel.html_url else $rel.body end),
                     downloadURL: $a.browser_download_url,
                     size: $a.size,
