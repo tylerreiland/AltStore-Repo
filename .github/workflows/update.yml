@@ -36,7 +36,7 @@ jobs:
             | ($rel.tag_name | ltrimstr("v")) as $tag
             | "https://raw.githubusercontent.com/mrdrvt99/Altstore-Repository/main/assets/YouTube.png" as $icon
             | {
-                name: "Tyler AltStore",
+                name: "Tyler's Source",
                 identifier: "com.tylerreiland.ytkace",
                 subtitle: "YTKACE for SideStore",
                 description: "Personal source for YTKACE. This repo only provides links; the app is maintained by itzzace.",
@@ -49,7 +49,7 @@ jobs:
                     bundleIdentifier: "com.google.ios.youtube",
                     developerName: "itzzace",
                     subtitle: "YouTube Enhancer",
-                    localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[YTKACE " + $tag + " release notes](" + $rel.html_url + ")"),
+                    localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[v" + $tag + " release notes](" + $rel.html_url + ")"),
                     iconURL: $icon,
                     version: $v,
                     versionDate: $rel.published_at,
