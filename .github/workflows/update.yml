@@ -25,45 +25,47 @@ jobs:
 
           rel=$(gh api repos/itzzace/ytkace/releases/latest)
 
-          jq -n --argjson rel "$rel" --arg src "$SOURCE_URL" '
-            # iOS 17+ build: any IPA not tagged iOS16
-            ([$rel.assets[]
-              | select(.name | endswith(".ipa") and (test("ios16"; "i") | not))]
-             | sort_by(.name) | last) as $a
-            | if $a == null then error("no iOS 17+ IPA found") else . end
-            | ($a.name | capture("_(?<v>[0-9]+(\\.[0-9]+)+)\\.ipa$").v
-                // error("no version in filename: " + $a.name)) as $v
-            | ($rel.tag_name | ltrimstr("v")) as $tag
-            | "https://raw.githubusercontent.com/mrdrvt99/Altstore-Repository/main/assets/YouTube.png" as $icon
-            | {
-                name: "Tyler's Source",
-                identifier: "com.tylerreiland.ytkace",
-                subtitle: "YTKACE for SideStore",
-                description: "Personal source for YTKACE. This repo only provides links; the app is maintained by itzzace.",
-                iconURL: $icon,
-                website: "https://itzzace.github.io/ytkace/",
-                sourceURL: $src,
-                apps: [
-                  {
-                    name: "YTKACE",
-                    bundleIdentifier: "com.google.ios.youtube",
-                    developerName: "itzzace",
-                    subtitle: "YouTube Enhancer",
-                    localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[v" + $tag + " release notes](" + $rel.html_url + ")"),
-                    iconURL: $icon,
-                    version: $v,
-                    versionDate: $rel.published_at,
-                    versionDescription: (if ($rel.body // "") == "" then "See release notes: " + $rel.html_url else $rel.body end),
-                    downloadURL: $a.browser_download_url,
-                    size: $a.size,
-                    screenshotURLs: [],
-                    tintColor: "FF0000",
-                    beta: false
-                  }
-                ],
-                news: []
-              }' > tmp.json
+          cat > /tmp/filter.jq <<'JQEOF'
+          # iOS 17+ build: any IPA not tagged iOS16
+          ([$rel.assets[]
+            | select(.name | endswith(".ipa") and (test("ios16"; "i") | not))]
+           | sort_by(.name) | last) as $a
+          | if $a == null then error("no iOS 17+ IPA found") else . end
+          | ($a.name | capture("_(?<v>[0-9]+(\\.[0-9]+)+)\\.ipa$").v
+              // error("no version in filename: " + $a.name)) as $v
+          | ($rel.tag_name | ltrimstr("v")) as $tag
+          | "https://raw.githubusercontent.com/mrdrvt99/Altstore-Repository/main/assets/YouTube.png" as $icon
+          | {
+              name: "Tyler's Source",
+              identifier: "com.tylerreiland.ytkace",
+              subtitle: "YTKACE for SideStore",
+              description: "Personal source for YTKACE. This repo only provides links; the app is maintained by itzzace.",
+              iconURL: $icon,
+              website: "https://itzzace.github.io/ytkace/",
+              sourceURL: $src,
+              apps: [
+                {
+                  name: "YTKACE",
+                  bundleIdentifier: "com.google.ios.youtube",
+                  developerName: "itzzace",
+                  subtitle: "YouTube Enhancer",
+                  localizedDescription: ("YTKACE: a modified YouTube client with extra features. Requires iOS 17 or newer.\n\n📝[v" + $tag + " release notes](" + $rel.html_url + ")"),
+                  iconURL: $icon,
+                  version: $v,
+                  versionDate: $rel.published_at,
+                  versionDescription: (if ($rel.body // "") == "" then "See release notes: " + $rel.html_url else $rel.body end),
+                  downloadURL: $a.browser_download_url,
+                  size: $a.size,
+                  screenshotURLs: [],
+                  tintColor: "FF0000",
+                  beta: false
+                }
+              ],
+              news: []
+            }
+          JQEOF
 
+          jq -n --argjson rel "$rel" --arg src "$SOURCE_URL" -f /tmp/filter.jq > tmp.json
           mv tmp.json apps.json
 
       - name: Commit if changed
@@ -71,7 +73,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add apps.json
-          git diff --cached --quiet || (git commit -m "Update to latest YTKACE release" && git push)
+          git diff --cached --quiet || (git commit -m "Update to latest YTKACE release" && git pull --rebase && git push)
 
       - name: Heartbeat commit (keeps schedule alive)
         run: |
@@ -79,5 +81,6 @@ jobs:
             date -u +"%Y-%m-%d" > .last-run
             git add .last-run
             git commit -m "Heartbeat"
+            git pull --rebase
             git push
           fi
